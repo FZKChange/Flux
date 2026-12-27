@@ -1,0 +1,312 @@
+<style>
+#xpInfo { margin-bottom:12px }
+.xp-progress { display:flex; gap:14px; align-items:center; margin:15px 0 3px }
+.xp-progress progress { flex:1; min-width:45px; height:6px; appearance:none; border:none; background:var(--chart-line); border-radius:6px; overflow:hidden }
+.xp-progress progress::-webkit-progress-bar { background:var(--chart-line) }
+.xp-progress progress::-webkit-progress-value { background:var(--accent); border-radius:6px }
+.xp-progress progress::-moz-progress-bar { background:var(--accent); border-radius:6px }
+#xpCount { white-space:nowrap; color:var(--accent2); font:600 13px var(--font-mono) }
+.xp-plans,.xp-pair { display:grid; gap:0 16px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.xp-pair { grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr) }
+.xp-pair:has(>#xpSkips[hidden])>.xp-panel { grid-column:1/-1 }
+#xpPlans h2 { display:flex; gap:10px; align-items:center }
+#xpPlans+.xp-help { margin-top:13px }
+.xp-id {
+  display:inline-grid; place-items:center; min-width:28px; height:28px; border-radius:8px;
+  background:var(--bg3); background:color-mix(in srgb,currentColor 12%,var(--bg2)); font:700 15px var(--font-mono)
+}
+.xp-number { font:650 clamp(18px,2.2cqw,27px)/1.5 var(--font-mono); letter-spacing:-.035em }
+#xpPlans .xp-row { margin-top:12px; gap:2px 10px; align-items:baseline }
+#xpPlans .xp-row span { font:600 13px var(--font-mono) }
+#xpPlot { height:238px }
+#xpLegend { margin-top:14px }
+#page-experiments table { margin:10px 0 0; table-layout:fixed }
+#page-experiments :is(td,th) { padding:8px 4px; text-align:right; font:13px/1.6 var(--font-mono); background:none; border-bottom:1px solid var(--border); white-space:normal }
+#page-experiments th { font:600 12px/1.6 var(--font-ui); color:var(--text2) }
+#page-experiments :is(th,td):first-child { text-align:left; font:12px/1.6 var(--font-ui); padding-left:0; width:24%; color:var(--text2) }
+#page-experiments :is(th,td):last-child { padding-right:0 }
+#page-experiments details { margin-top:10px }
+#page-experiments #xpReasons th:first-child { width:60% }
+#page-experiments #xpReasons tbody th { color:var(--text) }
+#page-experiments #xpDaily th:first-child { width:27% }
+#page-experiments #xpExits th:first-child { width:18% }
+#xpExits td small { display:block }
+#xpHistory { overflow:auto; max-height:300px }
+#page-experiments #xpHistory thead th { position:sticky; top:0; background:var(--bg2) }
+.xp-list { max-height:315px; overflow:auto; margin-top:10px }
+.xp-list>div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto; align-items:center; gap:6px 12px; padding:11px 0; border-top:1px solid var(--border) }
+.xp-list>div span:last-child { text-align:right; font:600 13px/1.6 var(--font-mono) }
+.xp-list small { display:block }
+#xpBaseline { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 }
+#xpBaseline b { display:block; font:600 clamp(15px,1.85cqw,22px)/1.6 var(--font-mono) }
+#xpBaseline small { display:inline-flex; align-items:center; gap:7px }
+#xpBaseline [data-part] small::before { content:''; width:7px; height:7px; border-radius:2px; background:var(--accent) }
+#xpBaseline [data-part=cash] small::before { background:var(--blue) }
+#xpAllocation { background:var(--blue); height:6px; border-radius:6px; overflow:hidden; margin-bottom:15px }
+#xpAllocation i { display:block; height:100%; background:var(--accent) }
+@container (max-width:920px) {
+  .xp-pair { grid-template-columns:minmax(0,1fr) }
+  #xpPlot { height:208px }
+}
+@container (max-width:630px) {
+  .xp-plans { grid-template-columns:minmax(0,1fr); margin-top:6px }
+  #xpPlans .xp-panel { margin-top:8px; display:grid; align-items:center; gap:3px 8px; grid-template-columns:minmax(0,1fr) auto; padding:12px }
+  #xpPlans .xp-panel p { margin:0 }
+  #xpPlans .xp-row { display:grid; margin:0; text-align:right; grid-column:2; grid-row:1 / span 2 }
+  #xpPlans h2 { font-size:14px; gap:8px }
+  .xp-id { font-size:13px; min-width:23px; height:23px; border-radius:6px }
+  #xpBaseline { grid-template-columns:minmax(0,1fr); gap:6px }
+  #xpBaseline div { display:flex; align-items:center; justify-content:space-between }
+  #xpPlot { height:182px }
+  #page-experiments :is(td,th) { font-size:12px; padding:7px 2px }
+  #page-experiments #xpDaily th:first-child { width:23% }
+  .xp-list>div { gap:6px }
+  .xp-progress { flex-wrap:wrap; gap:6px 12px }
+  .xp-progress progress { order:3; flex-basis:100% }
+}
+@container (max-width:410px) {
+  #xpBalanceTable { display:none }
+  #page-experiments #xpMetrics th:first-child { width:25% }
+  .xp-number { font-size:16px }
+  #xpPlans .xp-row span { font-size:12px }
+  #page-experiments #xpLegend { gap:5px 11px }
+  #page-experiments #xpExits th:first-child { width:13% }
+  #page-experiments #xpExits :is(th,td):nth-child(2) { width:14% }
+  #page-experiments #xpExits :is(th,td):nth-child(3) { width:17% }
+  #page-experiments :is(#xpExits,#xpDaily,#xpMetrics) td { font:12px/1.6 system-ui; font-variant-numeric:tabular-nums }
+  #page-experiments #xpDaily th:first-child { width:18% }
+  #page-experiments #xpDaily tbody th { font-size:11px }
+  #page-experiments #xpDaily tbody th span { display:block }
+}
+@container (min-width:411px) { #xpBalances { display:none } }
+</style>
+<div class="page analysis-view" id="page-experiments">
+  <div class="xp-row"><small id="xpPeriod">正在读取实验记录…</small><button type="button" class="btn btn-sm" onclick="loadExperiments()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2"/></svg>刷新实验</button></div>
+  <div id="xpInfo" class="analysis-note warn" role="status" hidden></div>
+  <div id="xpBody" hidden>
+    <div class="xp-progress"><strong id="xpCount"></strong><progress id="xpProgress" aria-label="已记录的交易日"></progress><small id="xpStatus"></small></div>
+    <section id="xpPlans" class="xp-plans" aria-label="三组策略"></section>
+    <p class="xp-help">三组起点相同，B、C 只筛选 A 已成交的 AI 买单。账户收益含现金，已扣费，不计充值。</p>
+    <details>
+      <summary>买入条件与记账方式</summary>
+      <p>B、C 要求决策前已有有效报价和技术指标，买入后单股仓位不超过 30%，可用现金至少保留 10%。</p>
+      <p>实验不向原账户发单，也不额外调用 AI。B、C 沿用原成交价，跳过买入后保留现金，人工买入需有足够现金。卖出时按原账户的减仓比例调整股数。不同持仓不会触发新建议。B 的买入间隔从上次接受的 AI 买单算起，需满 7 × 24 小时。</p>
+      <p>按美东交易日的收盘记录比较，以美元计价。净盈亏已扣费，充值不计入收益。账户收益率包含现金，便于比较仓位差异。持仓收益率只看投入股票的部分。</p>
+    </details>
+    <p id="xpPending" hidden></p>
+    <section class="xp-panel" id="xpStart">
+      <h2>共同起点</h2>
+      <div id="xpBaseline"></div>
+      <div id="xpAllocation" hidden aria-hidden="true"><i></i></div>
+      <p>等待首个有效收盘记录。届时将显示三组收益曲线、SPY 对照、最大回撤和跳过的交易。盈利卖出的分批对照将在 5、10、20 个交易日后分别统计。</p>
+    </section>
+    <div class="xp-pair" id="xpResults">
+      <section class="xp-panel">
+        <div class="xp-row">
+          <h2>账户收益</h2>
+          <div role="group" aria-label="收益视角" class="xp-toggle">
+            <button type="button" id="xpNet" aria-pressed="true">累计收益</button>
+            <button type="button" id="xpExcess" aria-pressed="false">相对 SPY</button>
+          </div>
+        </div>
+        <div id="xpLegend"></div>
+        <div id="xpPlot"><canvas id="xpCanvas" role="img" aria-label="三组累计收益率与 SPY 对照"></canvas></div>
+        <p id="xpChartNote"></p>
+        <details id="xpSeries"><summary>逐日累计收益率</summary><div id="xpHistory" tabindex="0"><table id="xpDaily" aria-label="逐日累计收益率"></table></div></details>
+      </section>
+      <section class="xp-panel">
+        <div class="xp-row"><h2>风险与投入</h2><small id="xpSpy"></small></div>
+        <table id="xpMetrics" aria-label="三组对比"></table>
+        <p>相对 SPY 以百分点表示。平均仓位为股票占账户总资产的比例。</p>
+        <details id="xpFunds">
+          <summary>成交额、总资产与现金</summary>
+          <table id="xpBalanceTable" aria-label="三组资产"></table>
+          <div class="xp-list" id="xpBalances"></div>
+          <p>以美元计，成交额含买入和卖出。</p>
+        </details>
+      </section>
+    </div>
+    <div class="xp-pair">
+      <section class="xp-panel">
+        <h2>原账户持仓复核</h2>
+        <p>已持有至少 30 个自然日且收盘价低于平均成本。只提醒复核，不触发卖出。</p>
+        <div class="xp-list" id="xpReview"></div>
+        <details id="xpWatchlist">
+          <summary id="xpWatchCount">待观察股票</summary>
+          <p>A 已买入但决策时资料不足的股票只作观察。下次 AI 再提出买入且 A 成交时重新核对，不自动补单。</p>
+          <div class="xp-list" id="xpWatch"></div>
+        </details>
+      </section>
+      <section class="xp-panel" id="xpSkips">
+        <h2>哪些交易被跳过？</h2>
+        <div id="xpReasons"></div>
+        <p>两组独立计数。每笔只记录最先触发的原因。</p>
+        <details id="xpSkipped">
+          <summary>最近跳过的交易 · 北京时间</summary>
+          <div class="xp-list" id="xpRecent"></div>
+        </details>
+      </section>
+    </div>
+    <section class="xp-panel" id="xpExitPanel">
+      <h2>盈利卖出时，如果留一半呢？</h2>
+      <p>模拟 A 组 AI 盈利卖出时留一半，到指定交易日收盘再卖。金额为扣费后累计多赚或少赚的美元数，不同期限不能相加。</p>
+      <div id="xpExits"></div>
+      <details><summary>如何比较分批卖出？</summary>
+        <p>只看实验开始后 A 组在常规时段盈利卖出至少 2 股的 AI 成交。模拟保留股数向下取整。</p>
+        <p>对照一假设原卖出后持有现金。对照二用对应款项在卖出日收盘买入整股 SPY，扣除买卖费用。剩余现金不计息。资金不足 1 股或缺价时不加入 SPY 对照，括号内为实际配对笔数。未到期记录不计入金额。每笔独立计算，同一卖出可能出现在多个期限，不能相加。这项观察不改变三组交易。</p>
+      </details>
+    </section>
+  </div>
+</div>
+<script>
+window.loadExperiments=(()=>{
+  const el=id=>document.getElementById('xp'+id);
+  const plans={
+    A:['原策略','沿用原账户成交','#54e6b7'],
+    B:['限制频率','同股 7 天最多买一次','#c2a0ff'],
+    C:['禁止加仓','已有持仓就跳过买入','#ffbe78'],
+    spy:['SPY','','#83acff']
+  };
+  const keys=['A','B','C'];
+  const safe=x=>textForHtml(x??'—');
+  const diff=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?a-b:null;
+  const cells=(heads,rows)=>'<thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(([key,...vals])=>'<tr><th scope="row">'+key+'</th>'+vals.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>';
+  const list=(id,rows,empty)=>{ el(id).innerHTML=rows.length?rows.map(row=>'<div>'+row+'</div>').join(''):'<p>'+empty+'</p>'; };
+  let chart, data, request=0, compare=false;
+  function plot(){
+    chart?.destroy();
+    chart=null;
+    el('Net').setAttribute('aria-pressed',String(!compare));
+    el('Excess').setAttribute('aria-pressed',String(compare));
+    const ids=compare?keys:[...keys,'spy'];
+    el('Legend').innerHTML=ids.map(k=>'<span><i style="border-color:'+plans[k][2]+';border-top-style:'+(k==='spy'?'dashed':'solid')+'"></i>'+(k==='spy'?'SPY':k+' '+plans[k][0])+'</span>').join('');
+    const points=data.series;
+    el('ChartNote').textContent=(compare?'账户收益率减去 SPY 同期涨跌幅，单位为百分点。':'SPY 采用价格涨跌幅。')+
+      (points.some(r=>r.spy==null)?'缺少 SPY 报价的日期留空。':'');
+    el('Canvas').setAttribute('aria-label',compare?'三组相对 SPY 的收益差，单位为百分点':'三组累计收益率与 SPY 对照');
+    el('Plot').hidden=false;
+    try{
+      const datasets=ids.map(k=>({
+        label:k==='spy'?'SPY':k+' '+plans[k][0],
+        data:points.map(p=>compare?diff(p[k],p.spy):p[k]),borderColor:plans[k][2],backgroundColor:plans[k][2],
+        borderWidth:k==='A'?2.3:1.9,borderDash:k==='spy'?[5,4]:[],pointRadius:points.length<8?2.6:1,pointHoverRadius:4,spanGaps:false
+      }));
+      chart=analysisChart(el('Canvas'),{type:'line',data:{labels:points.map(p=>p.day),datasets},
+        options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+'  '+(compare?fmtExcess(c.parsed.y)+' 个百分点':fmtPct(c.parsed.y))}}},
+          scales:{
+            x:{grid:{display:false},ticks:{maxRotation:0,maxTicksLimit:5,callback:function(n){return this.getLabelForValue(n).slice(5);}}},
+            y:{beginAtZero:true,grid:{},ticks:{maxTicksLimit:6,callback:v=>v+(compare?'':'%')}}
+          }
+        }
+      });
+    }catch{
+      el('Plot').hidden=true;
+      el('ChartNote').textContent='图表暂不可用，请展开逐日累计收益率查看数据。';
+    }
+  }
+  el('Net').onclick=()=>{compare=false;plot();};
+  el('Excess').onclick=()=>{compare=true;plot();};
+  function metrics(accounts){
+    const last=data.series.at(-1);
+    const spy=last.spy;
+    el('Spy').textContent='同期 SPY '+fmtPct(spy);
+    el('Daily').innerHTML=cells(['交易日',...keys,'SPY'],data.series.slice().reverse().map(p=>[
+      '<span>'+safe(p.day.slice(0,5))+'</span>'+safe(p.day.slice(5)),...[...keys,'spy'].map(k=>fmtPct(p[k]))
+    ]));
+    const row=(title,value)=>[title,...accounts.map(value)];
+    const balances=[['成交额','turnover'],['总资产','equity'],['现金','cash']];
+    const header=['指标',...keys.map(k=>'<span style="color:'+plans[k][2]+'">'+k+'</span>')];
+    el('Metrics').innerHTML=cells(header,[
+      row('相对 SPY',a=>diff(a.return_pct,spy)==null?'—':fmtExcess(a.return_pct-spy)),
+      row('持仓收益率',a=>fmtPct(a.position_return_pct)),
+      row('最大回撤',a=>fmtPct(a.drawdown_pct)),
+      row('平均仓位',a=>fmtPct(a.exposure_pct,false)),
+      row('成交笔数',a=>safe(a.trades)),
+      row('手续费',a=>fmt(a.fees))
+    ]);
+    el('BalanceTable').innerHTML=cells(header,balances.map(([title,key])=>row(title,a=>fmt(a[key]))));
+    list('Balances',accounts.map(a=>'<b>'+a.id+'</b><small>'+balances.map(([t])=>t).join('<br>')+'</small><span>'+balances.map(([,k])=>fmt(a[k])).join('<br>')+'</span>'));
+    el('Excess').disabled=!data.series.some((p,i)=>i>0&&Number.isFinite(p.spy));
+    if(el('Excess').disabled)compare=false;
+    plot();
+  }
+  function display(){
+    const d=data, accounts=keys.map(id=>d.accounts.find(a=>a.id===id));
+    const start=d.days===0;
+    el('Period').textContent='起点 '+d.start_day+(start?'':'　截至 '+d.as_of)+' · 美东';
+    el('Count').textContent=d.days+' / '+d.target+' 个交易日';
+    el('Progress').max=d.target;
+    el('Progress').value=Math.min(d.days,d.target);
+    el('Status').textContent=d.days<d.target?'样本积累中，暂不排名':'已达最低观察期，仍需核对样本量和缺价情况';
+    el('Plans').innerHTML=accounts.map(a=>{
+      const [title,desc,color]=plans[a.id];
+      return '<section class="xp-panel"><h2><span class="xp-id" style="color:'+color+'">'+a.id+'</span>'+title+'</h2><p>'+desc+'</p>'+
+        (start?'':'<div class="xp-row"><b class="xp-number '+colorClass(a.return_pct)+'">'+fmtPct(a.return_pct)+'</b><span>'+fmtPnl(a.pnl)+'</span></div>')+'</section>';
+    }).join('');
+    el('Pending').hidden=!d.pending;
+    el('Pending').textContent='另有 '+d.pending+' 笔交易，将在下一次有效收盘后计入。';
+    el('Start').hidden=!start;
+    el('Results').hidden=start;
+    el('Skips').hidden=start;
+    el('ExitPanel').hidden=start;
+    if(start){
+      chart?.destroy(); chart=null;
+      const a=accounts[0];
+      el('Baseline').innerHTML=[['起始总资产',a.equity],['起始持仓市值',diff(a.equity,a.cash)],['起始现金',a.cash]]
+        .map(([t,v],i)=>'<div'+(i===0?'':' data-part="'+(i===1?'holdings':'cash')+'"')+'><small>'+t+'</small><b>'+fmt(v)+'</b></div>').join('');
+      const bar=el('Allocation');
+      bar.hidden=!(Number.isFinite(a.equity)&&a.equity>0&&Number.isFinite(a.cash)&&a.cash>=0&&a.cash<=a.equity);
+      if(!bar.hidden)bar.firstElementChild.style.width=(100*(1-a.cash/a.equity))+'%';
+    }else metrics(accounts);
+    const reason=k=>safe(Object.hasOwn(d.reason_labels,k)?d.reason_labels[k]:k);
+    const groups=accounts.slice(1);
+    const blocked=[...new Set(groups.flatMap(a=>Object.keys(a.blocked)))];
+    el('Reasons').innerHTML=blocked.length?'<table aria-label="跳过原因">'+cells(['原因','B','C'],blocked.map(k=>[reason(k),...groups.map(a=>safe(Object.hasOwn(a.blocked,k)?a.blocked[k]:0))]))+'</table>':'<p>尚无跳过记录。</p>';
+    el('Skipped').hidden=!d.recent.length;
+    list('Recent',d.recent.map(r=>'<b>'+safe(r.account)+' · '+safe(r.symbol)+'</b><span>'+reason(r.reason)+'<small>'+safe(r.ts)+'</small></span><span>'+safe(r.qty)+' 股</span>'),'暂无交易差异。');
+    el('WatchCount').textContent='待观察股票 · '+d.watch.length+' 只';
+    list('Watch',d.watch.map(r=>'<b>'+safe(r.symbol)+'</b><span>'+safe(r.reason)+'<small>'+safe(r.ts)+' 北京时间</small></span>'),'暂无待观察股票。');
+    const expanded=new Set([...el('Review').querySelectorAll('details[open]')].map(item=>item.parentElement.querySelector('b').textContent));
+    list('Review',d.review.map(r=>'<b>'+safe(r.symbol)+'</b><span>已持有 '+safe(r.days)+' 天</span><span class="'+colorClass(r.pnl_pct)+'">'+fmtPct(r.pnl_pct)+
+      (Number.isFinite(r.unrealized)?'<small>'+fmtPnl(r.unrealized)+'</small>':'')+'</span>'+
+      (r.entry_reason?'<details '+(expanded.has(r.symbol)?'open':'')+' style="grid-column:1/-1;margin:0"><summary>本轮 AI 建仓理由</summary><p>'+safe(r.entry_reason)+'</p></details>':'')),'暂无需复核的持仓。');
+    el('Exits').innerHTML=d.exits.some(r=>r.n+r.pending+r.missing>0)?
+      '<table aria-label="分批卖出对照">'+cells(['交易日','有效笔数','未到期 / 缺价','相对现金','相对 SPY'],d.exits.map(r=>[
+        safe(r.days)+' 日',safe(r.n),safe(r.pending)+' / '+safe(r.missing),fmtPnl(r.delta),fmtPnl(r.vs_spy)+'<small>('+safe(r.spy_n)+' 笔)</small>'
+      ]))+'</table>':'<p>暂无可比较的盈利卖出记录。</p>';
+  }
+  function info(text){
+    el('Info').textContent=text;
+    el('Info').hidden=!text;
+  }
+  return async function load(){
+    const id=++request;
+    try{
+      const response=await fetch('/api/equity/experiments',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      const next=await response.json();
+      if(id!==request)return;
+      if(next.ready===false){
+        chart?.destroy(); chart=null;
+        el('Body').hidden=true;
+        el('Period').textContent='等待建立共同起点';
+        info((next.warnings||[]).join('\n')||'暂无有效起点。');
+        return;
+      }
+      if(next.ok===false)throw Error();
+      data=next;
+      el('Body').hidden=false;
+      display();
+      info((next.warnings||[]).join('\n'));
+    }catch{
+      if(id!==request)return;
+      chart?.destroy(); chart=null;
+      el('Period').textContent='策略实验';
+      el('Body').hidden=true;
+      info('实验记录暂不可用，请稍后刷新。');
+    }
+  };
+})();
+</script>

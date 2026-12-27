@@ -1,0 +1,344 @@
+<style>
+#page-quality {
+  --dq-muted:var(--text2); --dq-teal:var(--accent); --dq-original:#c2a0ff;
+  --dq-spy:var(--blue); --dq-gold:#f3be75
+}
+.dq-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(334px,.62fr); gap:0 16px }
+.dq-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:16px }
+.dq-card h3 { font:600 13px/1.6 var(--font-ui); color:var(--text2) }
+.dq-card strong { display:block; font:650 clamp(19px,2.2cqw,27px)/1.5 var(--font-mono); margin:3px 0; letter-spacing:-.035em }
+.dq-ok { color:var(--dq-teal) }
+.dq-warn,#dqChecksStatus.dq-warn { color:var(--dq-gold) }
+.dq-dim { color:var(--text2) }
+#dqChartFrame { height:232px }
+#dqChartFrame canvas { cursor:crosshair }
+#dqLegend { margin-bottom:10px }
+#dqSources .dq-row b { display:inline-flex; align-items:center; gap:7px; line-height:1.6 }
+#dqSources .dq-row b::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor }
+#dqStats .dq-card { position:relative }
+#dqStats .dq-meter { display:block; height:4px; background:var(--chart-line); border-radius:4px; overflow:hidden; margin-top:13px }
+#dqStats .dq-meter i { display:block; background:currentColor; height:100%; border-radius:4px }
+@container (max-width:590px) {
+  #dqStats .dq-meter { grid-column:1/-1; margin-top:7px; height:3px }
+}
+#page-quality .dq-table{table-layout:fixed;font:12px/1.5 var(--font-mono);width:100%;border-spacing:0;border-collapse:separate}
+#page-quality .dq-table :is(th,td){color:var(--text);font:inherit;text-align:right;vertical-align:middle;background:none;white-space:normal;letter-spacing:0;padding:9px 5px;border-bottom:1px solid var(--border)}
+#page-quality .dq-table th{font:600 12px/1.55 var(--font-ui);color:var(--dq-muted)}
+#page-quality .dq-table :is(th,td):first-child{text-align:left;padding-left:0}
+#page-quality .dq-table :is(th,td):last-child{padding-right:0}
+#page-quality .dq-table tbody tr:last-child>*{border-bottom:none}
+#page-quality .dq-table thead th{position:sticky;top:0;z-index:1;background:var(--bg3)}
+#page-quality .dq-table small{display:block}
+#page-quality #dqMetrics{margin-top:7px}
+#page-quality #dqMetrics thead th:nth-child(2){color:var(--dq-original)}
+#page-quality #dqMetrics thead th:last-child{color:var(--dq-teal)}
+#page-quality #dqMetrics td{font-weight:700}
+#page-quality #dqMetrics th:first-child{width:29%}
+.dq-scroll{max-height:365px;overflow:auto;margin-top:12px}
+.dq-ledger tr>*:last-child{width:23%}
+.dq-pair{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--border)}
+.dq-pair b{font:700 15px var(--font-mono);color:var(--dq-spy)}
+#dqNotes{margin-top:10px}
+#dqSources h3{font-size:15px;color:var(--text)}
+#dqSources b{font-size:12px}
+#dqSources small{display:block;margin-top:7px}
+@container (max-width:890px){
+  .dq-split{grid-template-columns:minmax(0,1fr)}
+  .dq-cards{column-gap:10px}
+  #dqChartFrame{height:202px}
+}
+@container (max-width:750px){
+  #page-quality .dq-flex-table :is(thead,tbody,tr,td){display:block;width:auto}
+  #page-quality .dq-flex-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #page-quality .dq-flex-table tr{padding:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;border-top:1px solid var(--border)}
+  #page-quality .dq-flex-table td{padding:0;border-bottom:none;text-align:left;font:600 13px/1.5 system-ui;font-variant-numeric:tabular-nums}
+  #page-quality .dq-flex-table td:first-child,#page-quality .dq-flex-table td:last-child{grid-column:1/-1}
+  #page-quality .dq-flex-table td:first-child{color:var(--text);font-size:14px}
+  #page-quality .dq-flex-table td[data-label]::before{display:block;content:attr(data-label);color:var(--dq-muted);font:12px/1.5 var(--font-ui)}
+  #page-quality .dq-flex-table td:last-child{font-size:12px}
+  .dq-scroll{max-height:415px}
+}
+@container (max-width:590px){
+  .dq-cards{grid-template-columns:minmax(0,1fr)}
+  #page-quality .dq-card{margin-top:10px;padding:11px 13px}
+  .dq-card p{margin-top:4px!important}
+  #dqStats .dq-card{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
+  #dqStats strong{font-size:18px;grid-row:1/3;grid-column:2;margin:0}
+  #dqStats h3{font-size:12px}
+  #dqStats small{font-size:11px}
+  #dqChartFrame{height:173px}
+  #page-quality #dqMetrics td{font:600 12px system-ui;font-variant-numeric:tabular-nums}
+  #page-quality #dqMetrics :is(td,th){padding:7px 2px}
+  #page-quality .dq-panel h2{font-size:15px}
+  .dq-row{gap:7px}
+}
+</style>
+<div class="page analysis-view" id="page-quality">
+  <div class="dq-row">
+    <div class="dq-switch" role="group" aria-label="数据质量视图">
+      <button type="button" id="dqHistoryBtn" aria-controls="dqHistory" aria-pressed="true">收盘校准</button>
+      <button type="button" id="dqFeedsBtn" aria-controls="dqFeeds" aria-pressed="false">行情与接口</button>
+    </div>
+    <button type="button" id="dqRefresh" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2"/></svg>刷新状态</button>
+  </div>
+  <p id="dqTime" role="status">正在读取核对记录…</p>
+  <div id="dqNotice" class="analysis-note warn" role="status" hidden></div>
+  <div id="dqContent" hidden>
+    <div id="dqHistory">
+      <div id="dqStats" class="dq-cards"></div>
+      <div id="dqSplit" class="dq-split">
+        <section class="dq-panel">
+          <div class="dq-row">
+            <h2 id="dqPlotTitle">累计持仓收益率</h2>
+            <div class="dq-switch" role="group" aria-label="图表指标">
+              <button type="button" id="dqReturns" aria-pressed="true">收益率</button>
+              <button type="button" id="dqGap" aria-pressed="false">市值差额</button>
+            </div>
+          </div>
+          <p id="dqRange"></p>
+          <div id="dqChartFrame"><canvas id="dqChart" role="img" aria-labelledby="dqPlotTitle"></canvas></div>
+          <div id="dqLegend"></div>
+          <p id="dqNote"></p>
+        </section>
+        <section class="dq-panel">
+          <h2>两种估值的结果</h2>
+          <table class="dq-table" id="dqMetrics" aria-label="原始与校准持仓指标"></table>
+          <div class="dq-pair"><span>标普 500（SPY）</span><b id="dqSpy"></b></div>
+          <p id="dqBasis"></p>
+          <details id="dqNotes">
+            <summary>校准方式与计算范围</summary>
+            <p>原始数据沿用快照的持仓和估值。校准时按美东收盘时刻还原当时股数，使用未复权日线估值。只比较两边都可核对的交易日，未包含盘中最新估值和休市快照。原始账本与策略实验保持独立。</p>
+            <p>持仓净盈亏含交易费。持仓收益率自建仓起按期累积，不计现金和充值。SPY 从首个共同收盘价起算，不含分红再投资。因起点不同，请勿直接相减计算超额。</p>
+          </details>
+        </section>
+      </div>
+      <details class="dq-panel analysis-detail" id="dqLedger">
+        <summary><span>逐日估值核对<small id="dqCounts"></small></span></summary>
+        <div class="dq-row">
+          <select id="dqFilter" aria-label="筛选逐日估值">
+            <option value="all">全部日期</option>
+            <option value="largest">按估值差额绝对值排序</option>
+            <option value="prior">与前日价格吻合</option>
+            <option value="changed">股数有变化</option>
+            <option value="missing">持仓缺失或无法核对</option>
+          </select>
+        </div>
+        <p>估值差额按校准市值减原市值计算，只统计股数一致的日期。各天的差额不能累加为损益。前日吻合指用上一交易日收盘价重算，整组持仓与原市值相差不超过 1 美元。</p>
+        <div class="dq-scroll" id="dqDaily" tabindex="0" aria-label="每日市值和收益率"></div>
+      </details>
+    </div>
+    <div id="dqFeeds" hidden>
+      <section class="dq-cards" id="dqSources" aria-label="数据源状态"></section>
+      <section class="dq-panel">
+        <div class="dq-row"><h2>行情时间</h2><small id="dqFresh"></small></div>
+        <p>距今时间按行情源时间计算。缺失时间的报价无法判断新鲜度，休市时的价格仅供参考。</p>
+        <div class="dq-scroll" id="dqQuotes" tabindex="0" aria-label="各标的报价状态"></div>
+      </section>
+      <details class="dq-panel analysis-detail" id="dqComparison">
+        <summary><span>收盘价交叉核对<small id="dqChecksStatus"></small></span></summary>
+        <p>比较同一标的在同一交易日的价格。每股差额为复核价减来源价，以美元计。差额绝对值不超过 1 美分记为吻合，未配对的数据留空。</p>
+        <div class="dq-scroll" id="dqChecks" tabindex="0" aria-label="跨来源价格比较"></div>
+      </details>
+    </div>
+  </div>
+</div>
+<script>
+window.qualityPage=(()=>{
+  const byId=k=>document.getElementById('dq'+k);
+  const ok=Number.isFinite;
+  const safe=v=>textForHtml(v??'—');
+  const label=v=>v===true?'dq-ok':v===false?'dq-warn':'dq-dim';
+  function metric(name,value,desc,color='',count,total){
+    const meter=ok(total)&&total>0&&ok(count)&&count>=0&&count<=total
+      ? '<span class="dq-meter '+color+'" aria-hidden="true"><i style="width:'+100*count/total+'%"></i></span>' : '';
+    return '<section class="dq-card"><h3>'+name+'</h3><strong class="'+color+'">'+safe(value)+'</strong><small>'+safe(desc)+'</small>'+meter+'</section>';
+  }
+  const fmtValue=v=>ok(v)?fmt(v):'—';
+  const pct=v=>ok(v)?fmtPct(v):'—';
+  const delta=v=>ok(v)?fmtPnl(v):'—';
+  const tiny=v=>!ok(v)?'—':Math.abs(v)<.00005?'$0.0000':(v<0?'−':'+')+fmt(Math.abs(v),4);
+  let report=null,showFeeds=false,showGap=false,chart=null,request=0;
+
+  function table(id,heads,rows,empty){
+    const container=byId(id);
+    if (!rows.length) {
+      container.innerHTML='<p>'+empty+'</p>';
+      return;
+    }
+    const header=heads.map(h=>'<th scope="col">'+h+'</th>').join('');
+    const body=rows.map(row=>'<tr>'+row.map((v,i)=>
+      '<td'+(i>0 && i<heads.length-1?' data-label="'+heads[i]+'"':'')+'>'+v+'</td>').join('')+'</tr>').join('');
+    container.innerHTML='<table class="dq-table dq-flex-table dq-ledger"><thead><tr>'+header+'</tr></thead><tbody>'+body+'</tbody></table>';
+  }
+
+  function history(){
+    const s=report.summary||{}, paired=ok(s.usable)&&s.usable>0;
+    byId('Stats').innerHTML=metric('可比较的收盘日', (s.usable??0)+' / '+(s.total??0),'已核对 / 交易日自动快照','dq-ok',s.usable,s.total)+
+      metric('市值偏差中位数',fmtValue(s.median_abs_gap),'同股数日的绝对差额')+
+      metric('与前日价格吻合',s.prior_eligible?(s.prior_matches??0)+' / '+s.prior_eligible:'—','相同股数且可查前日价','dq-warn',s.prior_matches,s.prior_eligible);
+    byId('Split').hidden=!paired;
+    byId('Counts').textContent=report.points?.length?
+      '同股数 '+(s.aligned??0)+' 天 · 股数变化 '+(s.unaligned??0)+' 天 · 缺快照 '+(s.missing_snapshots??0)+' 天 · 持仓缺价 '+(s.missing_prices??0)+' 天':
+      '等待收盘数据';
+    if(paired){
+      byId('Range').textContent=[s.first_day,s.last_day].filter(Boolean).join(' 至 ')+' · 美东';
+      const row=(title,a,b)=>'<tr><th scope="row">'+title+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
+      byId('Metrics').innerHTML='<thead><tr><th scope="col">指标</th><th scope="col">原始快照</th><th scope="col">收盘校准</th></tr></thead><tbody>'+
+        row('持仓收益率',pct(s.original_pct),pct(s.corrected_pct))+
+        row('持仓净盈亏',delta(s.original_pnl),delta(s.corrected_pnl))+
+        row('最大回撤',pct(s.original_drawdown_pct),pct(s.corrected_drawdown_pct))+'</tbody>';
+      const c=s.comparison;
+      byId('Spy').textContent=pct(c?.price_return_pct??s.spy_pct);
+      byId('Basis').textContent=c&&ok(c.excess_pp)?
+        '按共同收盘日（'+c.first_date+' 至 '+c.last_date+'）计算，校准后持仓收益率为 '+pct(c.position_return_pct)+
+        (c.excess_pp===0?'，与 SPY 持平。':'，比 SPY '+(c.excess_pp>0?'高 ':'低 ')+Math.abs(c.excess_pp).toFixed(2)+' 个百分点。')+'上表的持仓收益率自建仓起算。':
+        '持仓收益自建仓起算，不计现金和充值。SPY 价格收益从首个共同收盘日'+(s.spy_first_day?'（'+s.spy_first_day+'）':'')+'起算，起点可能不同。';
+    }
+    daily();
+  }
+
+  function daily(){
+    const filter=byId('Filter').value;
+    let rows=(report?.points||[]).slice().reverse();
+    if(filter==='largest') rows=rows.filter(p=>ok(p.delta)).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+    if(filter==='prior') rows=rows.filter(p=>p.prior_match===true);
+    if(filter==='changed') rows=rows.filter(p=>p.aligned===false);
+    if(filter==='missing') rows=rows.filter(p=>!ok(p.original_pct)||!ok(p.corrected_pct));
+    const detail=rows.map(p=>{
+      const changed=p.aligned===false;
+      const message=safe(p.reason||(changed?'股数变化':p.prior_match===true?'前日吻合':ok(p.delta)?'同股数':'待核对'));
+      const value=(v,r)=>fmtValue(v)+'<small>'+pct(r)+'</small>';
+      return [safe(p.day),value(p.original_value,p.original_pct),value(p.corrected_value,p.corrected_pct),
+              changed?delta(p.total_delta)+'<small>含股数变化</small>':delta(p.delta),pct(p.spy_pct),
+              '<small>'+message+'</small>'];
+    });
+    table('Daily',['交易日','原市值 / 收益率','校准市值 / 收益率','市值差额','SPY 收益率','说明'],detail,
+          report?.points?.length?'没有符合条件的日期。':'等待收盘数据，行情与接口状态可单独查看。');
+  }
+
+  function age(seconds){
+    if(!ok(seconds)||seconds<0)return '—';
+    if(seconds<60)return Math.floor(seconds)+' 秒';
+    if(seconds<3600)return Math.floor(seconds/60)+' 分 '+Math.floor(seconds%60)+' 秒';
+    if(seconds<86400)return Math.floor(seconds/3600)+' 小时 '+Math.floor(seconds%3600/60)+' 分';
+    return Math.floor(seconds/86400)+' 天 '+Math.floor(seconds%86400/3600)+' 小时';
+  }
+
+  function feeds(){
+    byId('Sources').innerHTML=(report.sources||[]).map(s=>
+      '<section class="dq-card"><div class="dq-row"><h3>'+safe(s.name)+'</h3><b class="'+label(s.ok)+'">'+safe(s.status)+'</b></div>'+
+      '<p>'+safe(s.message||'暂无说明')+'</p><small>'+(s.checked_at?(s.name==='Finnhub'?'最近报价 ':'检查于 ')+safe(s.checked_at):'暂无时间记录')+'</small></section>'
+    ).join('') || '<p>暂无接口状态。</p>';
+    const quotes=report.quotes||[];
+    byId('Fresh').textContent=report.market_open?'盘中有效 '+quotes.filter(q=>q.fresh).length+' / '+quotes.length:'休市 · 仅供参考';
+    table('Quotes',['标的','最近报价','源时间（美东）','距今','状态'],quotes.map(q=>[
+      safe(q.symbol),fmtValue(q.price),safe(q.quote_time),age(q.age_sec),
+      '<span class="'+label(report.market_open?q.fresh:null)+'">'+safe(q.status)+'</span>'
+    ]),'暂无跟踪标的。');
+    const quote=(name,price)=>safe(name)+'<small>'+(ok(price)?fmt(price,4):'—')+'</small>';
+    const checks=report.checks||[], states=new Map();
+    for(const {status='待核'} of checks)states.set(status,(states.get(status)||0)+1);
+    const status=byId('ChecksStatus');
+    status.textContent=Array.from(states,([key,n])=>key+' '+n+' 条').join(' · ')||'暂无跨源记录';
+    status.classList.toggle('dq-warn',states.has('有差异'));
+    table('Checks',['交易日 · 标的','来源价','复核价','每股差额','状态'],checks.map(q=>[
+      safe(q.day)+' · '+safe(q.symbol),quote(q.source,q.source_price),quote(q.reference,q.check_price),tiny(q.delta),safe(q.status)
+    ]),'暂时没有可展示的跨源记录。');
+  }
+
+  function plot(){
+    chart?.destroy(); chart=null;
+    if(showFeeds||byId('Content').hidden||byId('Split').hidden||!report)return;
+    const points=report.points||[];
+    const $note=byId('Note');
+    byId('Returns').setAttribute('aria-pressed',String(!showGap));
+    byId('Gap').setAttribute('aria-pressed',String(showGap));
+    byId('PlotTitle').textContent=showGap?'同股数市值差额':'累计持仓收益率';
+    $note.textContent=showGap?'校准市值减原市值，单位为美元。各日差额不能累加为损益。股数变化或缺价日留空。':'只使用可核对的交易日。缺值处断开，SPY 按价格计算，不含分红。';
+    const defs=showGap?[['delta','估值差额','#54e6b7']]:
+      [['corrected_pct','收盘校准','#54e6b7'],['original_pct','原始快照','#c2a0ff'],['spy_pct','SPY','#83acff']];
+    byId('Legend').innerHTML=defs.map(([k,name,c])=>'<span><i style="color:'+c+(k==='spy_pct'?';border-top-style:dashed':'')+'"></i>'+name+'</span>').join('');
+    const frame=byId('ChartFrame');
+    frame.hidden=false;
+    if(showGap&&!points.some(p=>ok(p.delta))){
+      frame.hidden=true;
+      $note.textContent='暂无股数一致且价格齐全的记录。';
+      return;
+    }
+    try{
+      const datasets=defs.map(([k,name,c])=>({
+        label:name,data:points.map(p=>ok(p[k])?p[k]:null),
+        borderColor:c,backgroundColor:c,borderDash:k==='spy_pct'?[5,4]:[],borderWidth:showGap?0:(k==='corrected_pct'?2.25:1.8),borderRadius:showGap?3:0,
+        spanGaps:false,pointRadius:points.length>45?1:2,pointHoverRadius:4,maxBarThickness:22
+      }));
+      chart=analysisChart(byId('Chart'),{
+        type:showGap?'bar':'line',
+        data:{labels:points.map(p=>p.day),datasets},
+        options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+'  '+(showGap?delta(c.parsed.y):pct(c.parsed.y))}}},
+          scales:{
+            x:{grid:{display:false},ticks:{maxRotation:0,maxTicksLimit:5,callback:function(v){return this.getLabelForValue(v).slice(5);}}},
+            y:{beginAtZero:true,grid:{},ticks:{maxTicksLimit:6,callback:v=>showGap?v.toLocaleString('en-US'):v+'%'}}
+          }}
+      });
+    }catch{
+      frame.hidden=true;
+      $note.textContent='图表暂不可用，请展开下方「逐日估值核对」。';
+    }
+  }
+
+  function view(feeds){
+    showFeeds=feeds;
+    byId('HistoryBtn').setAttribute('aria-pressed',String(!feeds));
+    byId('FeedsBtn').setAttribute('aria-pressed',String(feeds));
+    byId('History').hidden=feeds;
+    byId('Feeds').hidden=!feeds;
+    plot();
+  }
+  byId('HistoryBtn').onclick=()=>view(false);
+  byId('FeedsBtn').onclick=()=>view(true);
+  byId('Returns').onclick=()=>{showGap=false;plot();};
+  byId('Gap').onclick=()=>{showGap=true;plot();};
+  byId('Filter').onchange=()=>{byId('Daily').scrollTop=0;daily();};
+
+  async function load(){
+    const seq=++request;
+    const notice=byId('Notice');
+    try{
+      const response=await fetch('/api/equity/data-quality',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      const next=await response.json();
+      if(seq!==request)return;
+      if(!next||next.ok===false)throw Error();
+      report=next;
+      const lines=(report.warnings||[]).slice();
+      if(!report.ready&&!lines.length)lines.push('正在等待有效收盘数据，可先查看行情与接口。');
+      notice.hidden=!lines.length;
+      notice.textContent=lines.join('\n');
+      byId('Time').textContent=(report.as_of?'收盘核对至 '+report.as_of+' · ':'')+
+        (report.checked_at?'最近检查 '+report.checked_at+' · ':'')+'时间均为美东时间';
+      byId('Content').hidden=false;
+      history();
+      feeds();
+      plot();
+    }catch{
+      if(seq!==request)return;
+      chart?.destroy();chart=null;report=null;
+      byId('Content').hidden=true;
+      byId('Time').textContent='';
+      notice.textContent='暂时无法读取数据质量记录，请稍后刷新状态。';
+      notice.hidden=false;
+    }
+  }
+  byId('Refresh').onclick=load;
+  function openHistory(){
+    showGap=false;
+    byId('Filter').value='all';
+    if(report) daily();
+    document.querySelector('[data-page=quality]').click();
+    document.getElementById('page-quality').scrollTop=0;
+    view(false);
+  }
+  return {load,openHistory};
+})();
+</script>

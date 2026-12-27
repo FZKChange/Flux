@@ -1,0 +1,228 @@
+<style>
+.rv-summary {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  margin-top:16px; border-radius:14px; border:1px solid var(--border); padding:20px 0
+}
+.rv-summary>div { min-width:0; padding:0 20px }
+.rv-summary>div+div { border-left:1px solid var(--border2) }
+.rv-summary b { display:block; margin:3px 0; font:650 clamp(18px,2.2cqw,27px)/1.5 var(--font-mono); letter-spacing:-.035em }
+.rv-summary small { display:block }
+.rv-summary small:first-child { font-size:13px; font-weight:600 }
+#page-review .rv-tabbar { width:fit-content; background:var(--bg2); margin-top:19px }
+#page-review .rv-tabbar button { font-size:13px; padding:7px 16px }
+.rv-scroll { overflow:auto; max-height:450px; margin:12px 0 6px; border-radius:8px }
+#page-review :is(th,td) { font:13px/1.55 var(--font-mono); text-align:right; white-space:nowrap; padding:11px 10px; border-bottom:1px solid var(--border) }
+#page-review :is(th,td):first-child { text-align:left; font-family:var(--font-ui); position:sticky; left:0; z-index:1 }
+#page-review td:first-child { background:var(--bg2); font-weight:550 }
+#page-review th { font:600 12px/1.55 var(--font-ui); color:var(--text2); background:var(--bg3); position:sticky; top:0; z-index:2 }
+#page-review th:first-child { z-index:3 }
+.rv-block .rv-note { margin-top:8px }
+.rv-block details { margin-top:12px; color:var(--text2); font-size:12px }
+.rv-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px }
+.rv-bar { display:grid; grid-template-columns:minmax(58px,1fr) minmax(30px,3fr) minmax(102px,auto); gap:12px; align-items:center; padding:8px 0 }
+.rv-bar :is(span,b) { text-align:right; font:600 13px var(--font-mono) }
+.rv-bar>span { text-align:left }
+.rv-bar i { height:7px; border-radius:3px; background:var(--chart-line) }
+.rv-bar em { display:block; height:100%; border-radius:3px; transform-origin:left }
+.rv-bars { margin-top:10px }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes rv-bar-in { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+  .rv-bar em { animation:rv-bar-in .32s ease-out }
+}
+@container (max-width:840px) {
+  .rv-grid { grid-template-columns:minmax(0,1fr) }
+  .rv-summary>div { padding:0 14px }
+}
+@container (max-width:610px) {
+  .rv-summary { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px 0 }
+  .rv-summary>div { padding:0 12px }
+  .rv-summary>div:last-child { grid-column:1/-1; border-left:none; border-top:1px solid var(--border); margin-top:12px; padding-top:12px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 7px }
+  .rv-summary>div:last-child b { grid-column:2; grid-row:1/3; font-size:18px }
+  .rv-summary b { font-size:16px }
+  #page-review .rv-tabbar { width:100%; gap:1px }
+  #page-review .rv-tabbar button { flex:1; font-size:12px; padding:8px 0 }
+  #page-review :is(th,td) { font-size:12px; padding:9px 7px }
+  .rv-scroll { border-radius:0 }
+  .rv-scroll.wide::before { content:'向左滑动查看其余列'; display:block; position:sticky; left:0; font-size:11px; color:var(--text3); margin-bottom:5px }
+  .rv-bar { gap:6px }
+}
+@container (max-width:336px) {
+  .rv-summary b { font-size:14px }
+  .rv-summary small { font-size:11px }
+}
+</style>
+<div class="page analysis-view" id="page-review">
+  <div class="rv-top"><span id="rvPeriod" class="rv-note">正在核对 AI 成交…</span><button class="btn btn-sm" onclick="reviewPage.load()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2"/></svg>刷新复盘</button></div>
+  <div id="rvInfo" role="status" class="analysis-note" hidden></div>
+  <div id="rvBody" hidden>
+    <div id="rvSummary" class="rv-summary"></div>
+    <div class="rv-note" style="margin-top:10px">买入贡献含已实现与浮动盈亏。卖出兑现只看实际卖出时的盈亏。两项可能重叠，不能相加。</div>
+    <div class="rv-tabbar" role="group" aria-label="复盘视角">
+      <button data-view="profit" aria-pressed="true">盈亏来源</button>
+      <button data-view="timing" aria-pressed="false">买卖时点</button>
+      <button data-view="whatif" aria-pressed="false">规则对照</button>
+      <button data-view="monthly" aria-pressed="false">逐月复盘</button>
+    </div>
+    <div id="rvPanels"></div>
+    <p class="rv-note" style="margin:16px 0">美元 · 美东交易日 · 仅含已核对的 AI 成交（含人工确认）。持仓按缓存估值，可能缺少行情源时间。</p>
+  </div>
+</div>
+<script>
+const reviewPage=(()=>{
+  const el=id=>document.getElementById('rv'+id);
+  let data, view='profit', request=0, group='by_entry', month, horizon='buy';
+  const names={open:'新建仓位',add:'已有持仓加仓',add_up:'浮盈时加仓',add_down:'浮亏时加仓',add_flat:'持平时加仓',first:'首次建仓',
+    within5:'清仓后 5 个交易日内',later:'清仓 5 个交易日后', regular:'常规时段',off_hours:'盘外时段',closed:'休市日',
+    trend_follow:'趋势跟踪',mean_revert:'均值回归',take_profit:'止盈',stop_loss:'止损',radar_entry:'雷达新股',rebalance:'再平衡',
+    holding:'原有持仓',watchlist:'自选股',radar_pick:'雷达选股',other:'未标注或其他',unknown:'未标注或无法确认',
+    same_day:'报价及同日均线',other_day:'均线日期不同',quote_only:'报价但指标不全',no_quote:'快照缺报价',
+    sold_gain:'盈利卖出后',sold_loss:'亏损卖出后',sold_flat:'持平卖出后',
+    ai:'全程 AI',mixed:'混合来源',unmatched:'未关联',lt5:'不足 5 天',d5_19:'5 至 19 天',d20_59:'20 至 59 天',ge60:'60 天及以上',
+    win:'盈利周期',loss:'亏损周期',flat:'持平周期',irregular:'含非常规时段',
+    actual:'实际交易',no_add:'跳过全部加仓',no_loss_add:'跳过浮亏加仓',weekly:'同股 7 天最多买一次',
+    no_quick_return:'清仓 10 天内不重入',no_radar:'跳过雷达买入',need_quote:'跳过缺报价买入',
+    trend_filter:'复核趋势加仓',regular_buy:'只在常规时段买入',weekly_quote:'报价检查 + 7 天限制',open_quote:'报价检查 + 不加仓'};
+  const name=k=>textForHtml(Object.hasOwn(names,k)? names[k]:k);
+  const money=n=>'<span class="'+colorClass(n)+'">'+fmtPnl(n)+'</span>';
+  const rate=n=>'<span class="'+colorClass(n)+'">'+fmtPct(n)+'</span>';
+  const diff=n=>n==null?'—':rate(n).replace('%','');
+  const empty=s=>'<p class="rv-empty">'+s+'</p>';
+  const note=s=>'<p class="rv-note">'+s+'</p>';
+  const block=(title,body,control='')=>'<section class="rv-block"><div class="rv-top"><h2>'+title+'</h2>'+control+'</div>'+body+'</section>';
+  const detail=(id,title,body,summary=null)=>'<details id="rv'+id+'"'+(summary===null?'':' class="rv-block analysis-detail"')+'><summary>'+
+    (summary===null?title:'<span>'+title+'<small>'+summary+'</small></span>')+'</summary>'+body+'</details>';
+  const table=(heads,rows)=>!rows.length?empty('暂无可核对样本。'):'<div class="rv-scroll'+(heads.length>3?' wide':'')+'" tabindex="0"><table><thead><tr>'+
+    heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const select=(id,label,items,key)=>'<select id="rv'+id+'" aria-label="'+label+'">'+items.map(([k,v])=>'<option value="'+textForHtml(k).replaceAll('"','&quot;')+'" '+(key===k?'selected':'')+'>'+textForHtml(v)+'</option>').join('')+'</select>';
+  function bars(rows,scale) {
+    return rows.length?'<div class="rv-bars">'+rows.map(r=>'<div class="rv-bar"><span>'+name(r.key)+'</span><i><em style="width:'+(Math.abs(r.pnl)*100/scale)+'%;background:var(--'+(r.pnl>0?'green':'red')+')"></em></i><b>'+money(r.pnl)+'</b></div>').join('')+'</div>':empty('暂无对应股票。');
+  }
+  function profit(){
+    const d=data.breakdown, b=d.buys;
+    const opt=[['by_entry','建仓与加仓'],['by_signal','买入信号'],['by_symbol','股票'],['by_month','买入月份'],['by_reentry','清仓后重入'],['by_source','选股来源'],['quote','决策时行情'],['by_session','交易时段'],['sell','卖出信号'],['exit','卖出月份']];
+    const sell=['sell','exit'].includes(group);
+    const list=group==='quote'?data.inputs.quote:sell?d.sells[group==='sell'?'by_signal':'by_month']:b[group];
+    const top=block(sell?'哪些卖出兑现了盈亏？':'哪些买入贡献了盈亏？',
+      table(['分组','净盈亏','笔数','盈亏 / 成本'],list.map(r=>
+        [name(r.key),money(r.pnl),r.count,rate(r.return_pct)]))+
+      note(group==='by_month'?'按买入月份追踪这批股票至今的贡献，与当月实际涨跌不同。':
+        group==='quote'?'缺报价指决策快照未保存该股票的有效价格，执行前可能另行补价。同日均线表示已有报价及当日 K 线、MA5、MA20。':
+        sell?'卖出含手续费，按分摊成本计算。止损兑现亏损并不能据此判断卖出时点好坏。':
+        '逐笔按买入成本分摊后续卖出和剩余市值。盈亏除以累计成本，不代表账户收益率。')+
+      (list.length?detail('Costs','成本与盈亏明细',table(['分组',sell?'卖出成本':'买入额','已实现','未实现'],list.map(r=>
+        [name(r.key),fmt(r.invested),money(r.realized),money(r.unrealized)]))+
+        note('旧记录按执行日志与流水双向唯一匹配，排除补录。')):''),
+      select('Group','查看贡献分组',opt,group));
+    const scale=Math.max(.01,...b.by_symbol.map(r=>Math.abs(r.pnl)));
+    const charts='<div class="rv-grid">'+block('拖累最大的买入',bars(b.by_symbol.filter(x=>x.pnl<0).slice(0,5),scale))+
+      block('贡献最大的买入',bars(b.by_symbol.filter(x=>x.pnl>0).reverse().slice(0,5),scale))+'</div>';
+    const cycleTable=(rows)=>table(['分组','周期','净盈亏','盈利次数','胜率','平均天数'],rows.map(r=>[name(r.key),r.count,money(r.pnl),r.wins,fmtPct(r.win_rate_pct,false),r.avg_days.toFixed(1)]));
+    return top+charts+detail('Cycles','从建仓到清仓',cycleTable(d.cycles.by_origin)+note('完整周期只统计已清仓仓位。以下周期内的所有买卖均能关联 AI。未清仓的标的不参与胜率统计。')+
+      cycleTable(d.cycles.ai_by_duration.slice().sort((a,b)=>a.avg_days-b.avg_days))+
+      cycleTable(d.cycles.ai_by_result)+cycleTable(d.cycles.ai_by_reentry)+cycleTable(d.cycles.ai_by_session),
+      d.cycles.by_origin.length?'按来源、持有天数、盈亏和交易时段查看':'暂无已清仓周期');
+  }
+  function timing(){
+    const side=data.windows[horizon], sell=horizon==='sell';
+    const option=select('Side','查看交易方向',[['buy','买入之后'],['sell','卖出之后']],horizon);
+    const matrix=(rows,label)=>table([label,'有效 / 合格','上涨占比','均值','中位数','按金额加权','按日期等权','对比 SPY（百分点）','配对数','缺价','未满期'],rows.map(r=>[
+      name(r.group||r.month||r.days+' 日'),r.n+' / '+r.eligible,fmtPct(r.positive_pct,false),rate(r.mean_pct),rate(r.median_pct),rate(r.weighted_pct),rate(r.equal_date_pct),diff(r.excess_pp),r.spy_n,r.missing,r.pending]));
+    const title=sell?'卖出后，股票怎么走？':'买入后，股票怎么走？';
+    return block(title,note('合格 '+side.eligible+' 笔 · 排除时段或价格不合格的 '+side.excluded+' 笔。'+(sell?'卖后上涨表示标的涨价，不能视为账户损失。':'按每笔买入价到目标交易日的收盘价计算。'))+
+      table(['交易日','有效 / 合格','上涨占比','均值','对比 SPY（百分点）','缺价 / 未满期'],side.windows.map(r=>[
+        name(r.days+' 日'),r.n+' / '+r.eligible,fmtPct(r.positive_pct,false),rate(r.mean_pct),diff(r.excess_pp),r.missing+' / '+r.pending]))+
+      note('均值每笔等权。对比 SPY 采用成交日收盘至目标日收盘，双方同时有报价才纳入。样本可能重叠，缺失不补价。')+
+      detail('Weights','中位数、加权收益与配对数',table(['交易日','中位数','按金额加权','按日期等权','SPY 配对数'],side.windows.map(r=>[
+        name(r.days+' 日'),rate(r.median_pct),rate(r.weighted_pct),rate(r.equal_date_pct),r.spy_n]))+
+        note('按日期等权时先求每天平均值。股票离开跟踪范围后可能缺少后续报价。')),option)+
+      detail('Groups','第 10 个交易日 · 分组比较',matrix(data.inputs.events.filter(r=>r.group.startsWith('sold')===sell),'成交情形')+
+        matrix(side.groups,'交易信号')+matrix(side.monthly,'月份')+note('同一股票多次成交会贡献多个样本。近期月份尚未满期，月度差异不等同于模型进化。'),
+        '成交情形、交易信号与月份')+
+      detail('Intraday','数据质量与盘中对照',note('下表另取指定交易日最接近成交时刻的盘中报价，不用它补收盘缺口。旧盘中行情可能缺少来源时间。')+
+        matrix(side.intraday,'交易日'),data.windows.close_count+' 个收盘价 · 已排除 '+data.windows.conflicts+' 个冲突');
+  }
+  function whatif(){
+    const sim=data.simulations;
+    const rule=r=>name(r.key==='regular'?'regular_buy':r.key);
+    return block('改变买入规则，会有什么不同？',
+      note('逐条回放整个账户的历史。正差额代表比实际交易少亏或多赚，不能据此预测未来收益。')+
+      table(['买入规则','比实际多赚','账户净盈亏','跳过买入','后半程差额','去掉最有利个股'],sim.rows.map(r=>[
+        rule(r),r.key==='actual'?'基线':money(r.delta),money(r.pnl),r.skipped,money(r.later_delta),money(r.minus_best)]))+
+      note('仅过滤已核对的 AI 买入，保留原卖出比例。后半程从 '+(sim.later_start||'—')+' 才应用相同规则。')+
+      detail('Replay','成交明细与回放假设',table(['买入规则','总成交笔数','双边成交额','改善 / 变差股票'],sim.rows.map(r=>[
+        rule(r),r.trades,fmt(r.volume,0),r.improve+' / '+r.hurt]))+
+        note('同股间隔按连续 7 个自然日，重入按清仓后 10 天。仅跳过原账本中被标为加仓或雷达的买入。复核趋势加仓只跳过明确不满足股价高于 MA5 且 MA5 向上的已标注趋势加仓。缺少报价检查使用决策时存档。')+
+        note('保留初始现金、充值、历史成交价及交易顺序。资金不足会缩量，卖出取整股，跳过后不另找替代股票。数量变化后重算手续费。未模拟历史挂单冻结、市场冲击、额度变化或 AI 重新决策。后半程与剔除最大改善个股仅供敏感性检查。')))+
+      detail('Hold','如果月初持有不动',table(['月份','实际交易相对持有','交易笔数','AI 笔数','缺价股票数','截至'],data.months.map(r=>[textForHtml(r.month),money(r.delta),r.trades,r.ai,r.missing,textForHtml(r.end||'—')]))+
+        note('每月独立从实际月初持仓和现金出发，对照组整月不交易，充值相同。差额按变动股数与月末存档日 K 计算。缺少关键股价时保留空白，包含人工和 AI 的全部交易。'),'逐月对照人工和 AI 的全部交易');
+  }
+  function monthly(){
+    const periods=data.monthly_stocks;
+    if(!periods.some(r=>r.month===month))month=periods.at(-1)?.month;
+    const selected=periods.find(r=>r.month===month);
+    const option=select('Month','查看归因月份',periods.slice().reverse().map(r=>[r.month,r.month]),month);
+    const body=!selected?.items?empty('关键股价缺失或月内仍有尚未定价的交易，暂不计算整月个股贡献。'):
+      note('截至 '+textForHtml(selected.end)+' · 按本月持有期间计算，包含月初已经持有的股票和当月全部成交。')+
+      table(['股票','当月盈亏'],selected.items.map(r=>[name(r.symbol),money(r.pnl)]));
+    return block('哪些股票影响了当月盈亏？',body+note('仅用后续决策存档中无冲突的日 K 作为月初和期末估值，可能与收益曲线的历史账户快照不同。'),option)+
+      detail('Cohorts','每月买入的股票，后来表现如何？',table(['买入月','AI 买入合计','已实现','浮动盈亏','笔数'],data.breakdown.buys.by_month.map(r=>[textForHtml(r.key),money(r.pnl),money(r.realized),money(r.unrealized),r.count]))+
+        note('按买入时点追踪至当前估值，累计表现会随行情和后续成交变化。'),'按买入月份追踪至今');
+  }
+  const expanded=new Set();
+  function draw(){
+    document.querySelectorAll('.rv-tabbar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+    const panels=el('Panels');
+    for(const item of panels.querySelectorAll('details')) {
+      if(item.open) expanded.add(item.id);
+      else expanded.delete(item.id);
+    }
+    panels.innerHTML=({profit,timing,whatif,monthly})[view]();
+    for(const item of panels.querySelectorAll('details'))item.open=expanded.has(item.id);
+  }
+  document.querySelector('.rv-tabbar').onclick=e=>{
+    const btn=e.target.closest('[data-view]');
+    if(btn){view=btn.dataset.view;draw();}
+  };
+  el('Panels').onchange=e=>{
+    const id=e.target.id, val=e.target.value;
+    if(id==='rvGroup')group=val;
+    else if(id==='rvSide')horizon=val;
+    else if(id==='rvMonth')month=val;
+    else return;
+    draw();
+    document.getElementById(id).focus({preventScroll:true});
+  };
+  function message(info){
+    el('Info').hidden=!info;
+    el('Info').textContent=info;
+    el('Body').hidden=!!info;
+  }
+  async function load(){
+    const id=++request;
+    el('Period').textContent='正在核对 AI 成交…';
+    try{
+      const r=await fetch('/api/equity/decisions',{cache:'no-store'});
+      if(!r.ok)throw Error();
+      const next=await r.json();
+      if(id!==request)return;
+      data=next;
+      if(!data.ok)throw Error();
+      const c=data.coverage, d=data.breakdown;
+      el('Period').textContent='截至 '+data.as_of+' · 可关联 AI 的买卖 '+c.matched_trades+' / '+c.total_trades+' 笔 · '+c.unmatched_trades+' 笔未关联';
+      if(!c.matched_trades){message('尚无能够核对的 AI 成交。只有实际成交并能与执行日志匹配的记录才会纳入。');return;}
+      const pure=d.cycles.by_origin.find(x=>x.key==='ai');
+      const card=(title,v,body)=>'<div><small>'+title+'</small><b>'+v+'</b><small>'+body+'</small></div>';
+      el('Summary').innerHTML=card('AI 买入贡献',money(d.buys.total.pnl),c.buys+' 笔 · 含浮动盈亏')+
+        card('AI 卖出兑现',money(d.sells.total.pnl),c.sells+' 笔 · 已扣费')+
+        card('全程 AI 清仓胜率',fmtPct(pure?.win_rate_pct,false),pure?pure.wins+' 盈 / '+pure.losses+' 亏 / '+pure.flat+' 平':'暂无完整周期');
+      message('');
+      draw();
+    }catch{
+      if(id!==request)return;
+      el('Period').textContent='AI 历史复盘';
+      message('复盘暂不可用，请稍后重试。未通过核对的数据不会展示。');
+    }
+  }
+  return {load};
+})();
+</script>
